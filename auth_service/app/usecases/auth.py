@@ -72,7 +72,9 @@ class AuthUseCase:
         try:
             user_id = UUID(payload["sub"])
         except (KeyError, TypeError, ValueError) as exc:
-            raise InvalidTokenError("Недействительный или истёкший refresh-токен.") from exc
+            raise InvalidTokenError(
+                "Недействительный или истёкший refresh-токен."
+            ) from exc
 
         token_hash = hashlib.sha256(data.refresh_token.encode()).hexdigest()
         stored_token = await self._refresh_tokens.get_active_by_token_hash(
