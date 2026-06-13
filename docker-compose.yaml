@@ -1,0 +1,104 @@
+name: python_final_project
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_USER: ${DATABASE__USER:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE__PASSWORD:-postgres}
+      POSTGRES_DB: ${DATABASE__DB:-auth_db}
+    volumes:
+      - ./postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 5s
+      retries: 5
+    networks:
+      python-final-project-net:
+        aliases:
+          - postgres
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  migrations:
+    build:
+      context: .
+      dockerfile: migrations/Dockerfile
+    container_name: migrations
+    env_file:
+      - ./.env
+    volumes:
+      - ./migrations/alembic/versions:/workspace/migrations/alembic/versions
+    environment:
+      DATABASE__HOST: postgres
+      DATABASE__PORT: ${DATABASE__PORT:-5432}
+      DATABASE__USER: ${DATABASE__USER:-postgres}
+      DATABASE__PASSWORD: ${DATABASE__PASSWORD:-postgres}
+      DATABASE__DB: ${DATABASE__DB:-auth_db}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      python-final-project-net:
+        aliases:
+          - migrations
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  auth_service:
+    build:
+      context: .
+      dockerfile: auth_service/Dockerfile
+    container_name: auth_service
+    env_file:
+      - ./.env
+    environment:
+      DATABASE__HOST: postgres
+      DATABASE__PORT: ${DATABASE__PORT:-5432}
+      DATABASE__USER: ${DATABASE__USER:-postgres}
+      DATABASE__PASSWORD: ${DATABASE__PASSWORD:-postgres}
+      DATABASE__DB: ${DATABASE__DB:-auth_db}
+      DATABASE__ECHO: ${DATABASE__ECHO:-false}
+      JWT__SECRET_KEY: ${JWT__SECRET_KEY:-dev-only-change-me-please-use-32plus-chars}
+      DEV__MODE: ${DEV__MODE:-false}
+      ENV: ${ENV:-dev}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    ports:
+      - "127.0.0.1:${AUTH_SERVICE__PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      python-final-project-net:
+        aliases:
+          - auth_service
+    depends_on:
+      migrations:
+        condition: service_started
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres_data:
+
+networks:
+  python-final-project-net:
+    name: python-final-project-net
+    driver: bridge

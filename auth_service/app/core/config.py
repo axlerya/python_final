@@ -42,7 +42,11 @@ class Settings(BaseSettings):
         env_nested_delimiter="__",
     )
 
-    db: DatabaseSettings
+    app_name: str = "Auth Service"
+    env: str = "dev"
+    cors_origins: str = ""
+
+    database: DatabaseSettings
     jwt: JwtSettings = JwtSettings()
     dev: DevSettings = DevSettings()
 

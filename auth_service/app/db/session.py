@@ -5,7 +5,11 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 
-engine = create_async_engine(settings.db.uri, echo=False, future=True)
+engine = create_async_engine(
+    settings.database.uri,
+    echo=settings.database.echo,
+    future=True,
+)
 
 AsyncSessionLocal = sessionmaker(
     bind=engine, class_=AsyncSession, expire_on_commit=False
