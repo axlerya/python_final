@@ -1,28 +1,26 @@
 from pydantic import BaseModel, EmailStr, Field
 
-from app.schemas.base import BaseSchema
 
-
-class RegisterRequest(BaseSchema):
+class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6)
 
 
-class LoginRequest(BaseSchema):
+class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
 
-class TokenPairResponse(BaseSchema):
+class TokenPairResponse(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
 
 
-class RefreshRequest(BaseSchema):
+class RefreshRequest(BaseModel):
     refresh_token: str
 
 
-class AccessTokenResponse(BaseSchema):
+class AccessTokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
