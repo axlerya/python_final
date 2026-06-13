@@ -1,0 +1,15 @@
+[project]
+name = "migrations"
+version = "0.1.0"
+description = "Database migrations for auth service"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.18.4",
+    "asyncpg>=0.31.0",
+    "auth-service",
+    "pydantic-settings>=2.13.1",
+    "sqlalchemy[asyncio]>=2.0.48",
+]
+
+[tool.uv.sources]
+auth-service = { path = "../auth_service" }
