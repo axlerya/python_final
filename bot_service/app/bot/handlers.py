@@ -3,7 +3,7 @@ from aiogram.filters import Command, CommandObject
 from aiogram.types import Message
 
 from app.core.config import get_settings
-from app.core.jwt import InvalidTokenError, TokenExpiredError, decode_and_validate
+from app.core.jwt import InvalidTokenError, TokenExpiredError, decode_and_validate, get_sub
 from app.infra.redis import get_redis
 from app.tasks.producer import enqueue_llm_request
 
@@ -16,13 +16,18 @@ def _token_key(user_id: int) -> str:
     return f"{TOKEN_KEY_PREFIX}{user_id}"
 
 
+def _token_usage() -> str:
+    """HTML-safe usage hint (bot default parse mode is HTML)."""
+    return "/token &lt;ваш_access_token&gt;"
+
+
 def _auth_instructions() -> str:
     auth_url = get_settings().auth_service.url
     return (
         f"Пройдите авторизацию в Auth Service ({auth_url}): "
         "зарегистрируйтесь и выполните вход, чтобы получить access_token.\n"
         "Затем отправьте команду:\n"
-        "/token <ваш_access_token>"
+        f"{_token_usage()}"
     )
 
 
@@ -32,13 +37,14 @@ async def cmd_token(message: Message, command: CommandObject) -> None:
         return
 
     if not command.args or not command.args.strip():
-        await message.answer("Использование: /token <access_token>")
+        await message.answer(f"Использование: {_token_usage()}")
         return
 
     token = command.args.strip()
 
     try:
-        decode_and_validate(token)
+        payload = decode_and_validate(token)
+        get_sub(payload)
     except TokenExpiredError:
         await message.answer(
             "Токен истёк. Получите новый access_token в Auth Service и повторите команду."
@@ -82,11 +88,12 @@ async def handle_text(message: Message) -> None:
         return
 
     try:
-        decode_and_validate(token)
+        payload = decode_and_validate(token)
+        get_sub(payload)
     except TokenExpiredError:
         await message.answer(
             "Токен истёк. Получите новый access_token в Auth Service и обновите:\n"
-            "/token <ваш_access_token>"
+            f"{_token_usage()}"
         )
         return
     except InvalidTokenError:
