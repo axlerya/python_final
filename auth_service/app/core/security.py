@@ -1,11 +1,11 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from jose import JWTError, jwt
+from jose import ExpiredSignatureError, JWTError, jwt
 from passlib.context import CryptContext
 
 from app.core.config import get_settings
-from app.core.exceptions import TokenValidationError
+from app.core.exceptions import InvalidTokenError, TokenExpiredError
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -27,8 +27,7 @@ def create_access_token(
     settings = get_settings()
     now = datetime.now(UTC)
     expire = now + (
-        expires_delta
-        or timedelta(minutes=settings.jwt.access_token_expire_minutes)
+        expires_delta or timedelta(minutes=settings.jwt.access_token_expire_minutes)
     )
 
     payload = {
@@ -61,10 +60,12 @@ def decode_token(token: str) -> dict[str, Any]:
                 "require_iat": True,
             },
         )
+    except ExpiredSignatureError as exc:
+        raise TokenExpiredError() from exc
     except JWTError as exc:
-        raise TokenValidationError("Invalid or expired token") from exc
+        raise InvalidTokenError() from exc
 
     if "role" not in payload:
-        raise TokenValidationError("Token missing role claim")
+        raise InvalidTokenError()
 
     return payload

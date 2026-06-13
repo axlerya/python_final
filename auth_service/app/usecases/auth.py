@@ -28,7 +28,7 @@ class AuthUseCase:
     async def register(self, data: RegisterRequest) -> User:
         existing_user = await self._users.get_by_email(data.email)
         if existing_user is not None:
-            raise UserAlreadyExistsError("User with this email already exists")
+            raise UserAlreadyExistsError()
 
         user = await self._users.create(
             email=data.email,
@@ -39,7 +39,7 @@ class AuthUseCase:
     async def login(self, data: LoginRequest) -> TokenPairResponse:
         user = await self._users.get_by_email(data.email)
         if user is None or not verify_password(data.password, user.password_hash):
-            raise InvalidCredentialsError("Invalid email or password")
+            raise InvalidCredentialsError()
 
         access_token = create_access_token(sub=str(user.id), role=user.role)
         refresh_token = await self._issue_refresh_token(user.id)
@@ -52,7 +52,7 @@ class AuthUseCase:
     async def me(self, user_id: UUID) -> User:
         user = await self._users.get_by_id(user_id)
         if user is None:
-            raise UserNotFoundError("User not found")
+            raise UserNotFoundError()
         return user
 
     async def _issue_refresh_token(self, user_id: UUID) -> str:
