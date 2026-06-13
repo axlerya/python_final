@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import uuid4
 
 import bcrypt
 from jose import ExpiredSignatureError, JWTError, jwt
@@ -31,6 +32,7 @@ def _create_token(
         "role": role,
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp()),
+        "jti": str(uuid4()),
     }
 
     return jwt.encode(

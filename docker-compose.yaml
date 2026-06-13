@@ -10,6 +10,8 @@ services:
       POSTGRES_DB: ${DATABASE__DB:-auth_db}
     volumes:
       - ./postgres_data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 3s
@@ -101,6 +103,11 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ__USER:-guest}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ__PASSWORD:-guest}
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/100-celery-compat.conf:ro
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -237,6 +244,8 @@ services:
         "app.infra.celery_app.celery_app",
         "worker",
         "--loglevel=info",
+        "--without-mingle",
+        "--without-gossip",
       ]
     networks:
       python-final-project-net:
