@@ -1,34 +1,30 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import bcrypt
 from jose import ExpiredSignatureError, JWTError, jwt
-from passlib.context import CryptContext
 
 from app.core.config import get_settings
 from app.core.exceptions import InvalidTokenError, TokenExpiredError
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 
 def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    return bcrypt.checkpw(plain_password.encode(), hashed_password.encode())
 
 
-def create_access_token(
+def _create_token(
     *,
     sub: str,
     role: str,
-    expires_delta: timedelta | None = None,
+    expires_delta: timedelta,
 ) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
-    expire = now + (
-        expires_delta or timedelta(minutes=settings.jwt.access_token_expire_minutes)
-    )
+    expire = now + expires_delta
 
     payload = {
         "sub": sub,
@@ -41,6 +37,36 @@ def create_access_token(
         payload,
         settings.jwt.secret_key,
         algorithm=settings.jwt.algorithm,
+    )
+
+
+def create_access_token(
+    *,
+    sub: str,
+    role: str,
+    expires_delta: timedelta | None = None,
+) -> str:
+    settings = get_settings()
+    return _create_token(
+        sub=sub,
+        role=role,
+        expires_delta=expires_delta
+        or timedelta(minutes=settings.jwt.access_token_expire_minutes),
+    )
+
+
+def create_refresh_token(
+    *,
+    sub: str,
+    role: str,
+    expires_delta: timedelta | None = None,
+) -> str:
+    settings = get_settings()
+    return _create_token(
+        sub=sub,
+        role=role,
+        expires_delta=expires_delta
+        or timedelta(days=settings.jwt.refresh_token_expire_days),
     )
 
 

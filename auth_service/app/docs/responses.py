@@ -89,6 +89,11 @@ login_responses = {
     **invalid_credentials_response,
 }
 
+refresh_responses = merge_responses(
+    invalid_token_response,
+    token_expired_response,
+)
+
 me_responses = merge_responses(
     invalid_token_response,
     token_expired_response,

@@ -4,7 +4,12 @@ from fastapi import APIRouter, Depends, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.deps import AuthUcDep, CurrentUserDep
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenPairResponse
+from app.schemas.auth import (
+    LoginRequest,
+    RefreshRequest,
+    RegisterRequest,
+    TokenPairResponse,
+)
 from app.schemas.user import UserPublic
 from app.docs import responses as doc_responses
 
@@ -37,6 +42,17 @@ async def login(
     return await auth_uc.login(
         LoginRequest(email=form.username, password=form.password)
     )
+
+
+@router.post(
+    "/refresh",
+    response_model=TokenPairResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Обновление access-токена",
+    responses=doc_responses.refresh_responses,
+)
+async def refresh(data: RefreshRequest, auth_uc: AuthUcDep) -> TokenPairResponse:
+    return await auth_uc.refresh(data)
 
 
 @router.get(

@@ -5,10 +5,10 @@ from sqlalchemy import DateTime, ForeignKey, String, func, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, CreatedAtMixin
 
 
-class User(TimestampMixin, Base):
+class User(CreatedAtMixin, Base):
     __tablename__ = "users"
 
     id: Mapped[PyUUID] = mapped_column(
@@ -41,7 +41,7 @@ class User(TimestampMixin, Base):
     )
 
 
-class RefreshToken(TimestampMixin, Base):
+class RefreshToken(CreatedAtMixin, Base):
     __tablename__ = "refresh_tokens"
 
     id: Mapped[PyUUID] = mapped_column(

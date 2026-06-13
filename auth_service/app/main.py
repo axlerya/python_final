@@ -38,6 +38,8 @@ def create_app() -> FastAPI:
                     "**POST /auth/register** — регистрация пользователя. "
                     "**POST /auth/login** — вход (OAuth2 form), возвращает "
                     "**access_token** и **refresh_token**. "
+                    "**POST /auth/refresh** — обновление пары токенов по "
+                    "**refresh_token** (ротация). "
                     "**GET /auth/me** — профиль текущего пользователя "
                     "(заголовок `Authorization: Bearer <access_token>`)."
                 ),
